@@ -48,7 +48,7 @@ inputs:
       Version of the SonarScanner CLI to install, such as 8.2.0, or the full
       version with its build number, such as 8.2.0.6438. A leading "v" is
       ignored.
-    default: "8.2.0"
+    default: "8.5.0"
 
 runs:
   using: composite

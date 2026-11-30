@@ -52,10 +52,10 @@ The commands hand each other environment variables through `BASH_ENV` (or `GITHU
 `install_hash.sh -v <version>` hashes both architectures. Its `verify_upstream` requires three things of each package:
 
 1. SonarSource's `.sha256` must match.
-2. Maven Central's `.sha256` must match. Maven Central never replaces a published file.
+2. Maven Central's `.sha256` must match, or, from 8.3.0, when Maven Central lists only MD5 and SHA-1 sums, its copy of the zip must be the same bytes. Maven Central never replaces a published file.
 3. The `.asc` signature must verify with SonarSource's key, primary fingerprint `679F1EE92B19609DE816FDE81DB198F93525EC1A`, fetched from keys.openpgp.org and keyserver.ubuntu.com, which keep every subkey.
 
-A signature from a revoked subkey is reported, and the entry then rests on the two checksums. SonarSource revoked the subkey `2161D72E7DCD4258`, which signed 7.0.0 to 8.0.0, on 2025-11-30 with reason "Key has been compromised". gpg still prints "Good signature" for those (EXPKEYSIG plus KEYREVOKED), so never accept a signature on gpg's word alone.
+A signature from a revoked subkey is reported, and the entry then rests on the two checksums. SonarSource revoked the subkey `2161D72E7DCD4258`, which signed 7.0.0 to 8.0.0, on 2025-11-30 with reason "Key has been compromised", and `C33B56C147B01975`, which signed 8.2.0 to 8.4.0, on 2026-11-17 as superseded by a six-month rotation; 8.5.0 is signed by its successor `ECAFEC56B7CA31C7`, which keys.openpgp.org doesn't have yet (keyserver.ubuntu.com does). gpg still prints "Good signature" for those (EXPKEYSIG plus KEYREVOKED), so never accept a signature on gpg's word alone.
 
 To add a release:
 
@@ -64,7 +64,7 @@ To add a release:
 3. Paste the entries into the table, newest first.
 4. Move the `version` default in `install.yml` when it is the newest. `tests/wiring_test.sh` checks the default is the newest in the table.
 
-The table covers 7.0.0 to 8.2.0.
+The table covers 7.0.0 to 8.5.0. 8.3.1 was published as two builds, 16489 and 16491, which differ only in CI commits; the table lists 16491.
 
 ### Command scripts (`src/scripts/`)
 
@@ -164,7 +164,7 @@ Every command has a composite action of the same name in `actions/<command>/acti
   - `install-test`: on cimg/base, which has no Java; the default and the oldest listed release, and the cache.
   - `checksum-test`: an unlisted release fails closed; `known_versions` with a full version installs it; a local HTTPS mirror in Maven's layout serves the real release, then a tampered one.
   - `arm64-test`.
-  - `scan-test`: a matrix of scanner 7.0.0 and 8.2.0 by Community Build 25.9 and 26.10, in Docker on a machine executor. It runs every command against `tests/fixtures/project`, then a failing quality gate and a refused branch through `tests/run_command.sh`.
+  - `scan-test`: a matrix of scanner 7.0.0 and 8.5.0 by Community Build 25.9 and 26.10, in Docker on a machine executor. It runs every command against `tests/fixtures/project`, then a failing quality gate and a refused branch through `tests/run_command.sh`.
   - `skip-jre-test`.
 
   Publishing runs on `v*` tags.

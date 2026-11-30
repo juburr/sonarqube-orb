@@ -36,7 +36,7 @@ SARIF export and GitHub code scanning upload, from any CI · Strict SHA-512 veri
 <tr>
 <td width="33%" valign="top">
 📦 <b>A verified scanner, no Java needed</b><br><br>
-<code>install</code> downloads SonarSource's Linux package for amd64 or arm64, with its own Java runtime, checks it against this orb's SHA-512 table, and puts it on the <code>PATH</code>. <code>cimg/base</code> is enough. Pin any release from 7.0.0 to 8.2.0, or mirror it in Artifactory.
+<code>install</code> downloads SonarSource's Linux package for amd64 or arm64, with its own Java runtime, checks it against this orb's SHA-512 table, and puts it on the <code>PATH</code>. <code>cimg/base</code> is enough. Pin any release from 7.0.0 to 8.5.0, or mirror it in Artifactory.
 </td>
 <td width="33%" valign="top">
 🌿 <b>Branches and pull requests, worked out</b><br><br>
@@ -101,7 +101,7 @@ Add `SONAR_HOST_URL` and `SONAR_TOKEN` (a token from SonarQube, under **My Accou
 version: 2.1
 
 orbs:
-  sonarqube: juburr/sonarqube-orb@0.2.0
+  sonarqube: juburr/sonarqube-orb@0.3.0
 
 jobs:
   sonarqube:
@@ -142,9 +142,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # SonarQube needs the history for blame and new code
-      - uses: juburr/sonarqube-orb/actions/install@v0.2.0
-      - uses: juburr/sonarqube-orb/actions/setup@v0.2.0
-      - uses: juburr/sonarqube-orb/actions/scan@v0.2.0
+      - uses: juburr/sonarqube-orb/actions/install@v0.3.0
+      - uses: juburr/sonarqube-orb/actions/setup@v0.3.0
+      - uses: juburr/sonarqube-orb/actions/scan@v0.3.0
         with:
           quality_gate_wait: "true"
 ```
@@ -210,7 +210,7 @@ Without a server URL, the scanner sends the analysis to SonarQube Cloud, which n
       sonar.organization=acme
 ```
 
-A project in the US region uses `https://sonarqube.us`.
+A project in the US region uses `https://sonarqube.us`, and one in the AU region `https://sonarqube.au` (SonarScanner CLI 8.4.0 and later).
 
 ### Fail the Build on the Quality Gate
 
@@ -292,7 +292,7 @@ Every parameter that names a value (`version`, `host_url`, `properties` and the 
 
 | Parameter | Default | Description |
 |---|---|---|
-| `version` | `8.2.0` | Release to install, such as `7.2.0` or `7.2.0.5079` |
+| `version` | `8.5.0` | Release to install, such as `7.2.0` or `7.2.0.5079` |
 | `verify_checksums` | `strict` | `strict`, `known_versions` or `false` (see [Checksum Verification](#-checksum-verification)) |
 | `install_path` | `~/.sonarqube-orb/sonar-scanner` | Directory for the whole release; its `bin` goes on the `PATH` |
 | `download_base_url` | | An https mirror of binaries.sonarsource.com or Maven Central. A mirror that needs a login gets the `.netrc` entry for its host; see [Mirrors That Need a Login](#-mirrors-that-need-a-login). |
@@ -372,11 +372,11 @@ Every command has a composite action of the same name, with the same inputs and 
 
 | Action | Command |
 |---|---|
-| `juburr/sonarqube-orb/actions/install@v0.2.0` | `install` |
-| `juburr/sonarqube-orb/actions/setup@v0.2.0` | `setup` |
-| `juburr/sonarqube-orb/actions/scan@v0.2.0` | `scan` |
-| `juburr/sonarqube-orb/actions/export_sarif@v0.2.0` | `export_sarif` |
-| `juburr/sonarqube-orb/actions/upload_sarif@v0.2.0` | `upload_sarif` |
+| `juburr/sonarqube-orb/actions/install@v0.3.0` | `install` |
+| `juburr/sonarqube-orb/actions/setup@v0.3.0` | `setup` |
+| `juburr/sonarqube-orb/actions/scan@v0.3.0` | `scan` |
+| `juburr/sonarqube-orb/actions/export_sarif@v0.3.0` | `export_sarif` |
+| `juburr/sonarqube-orb/actions/upload_sarif@v0.3.0` | `upload_sarif` |
 
 What one action exports, later steps see, as with CircleCI's `BASH_ENV`. A few differences:
 
@@ -394,9 +394,9 @@ What one action exports, later steps see, as with CircleCI's `BASH_ENV`. A few d
       security-events: write
     steps:
       # ... install, setup, scan
-      - uses: juburr/sonarqube-orb/actions/export_sarif@v0.2.0
+      - uses: juburr/sonarqube-orb/actions/export_sarif@v0.3.0
         if: always()
-      - uses: juburr/sonarqube-orb/actions/upload_sarif@v0.2.0
+      - uses: juburr/sonarqube-orb/actions/upload_sarif@v0.3.0
         if: always()
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -416,7 +416,7 @@ On a `pull_request` event, SonarQube Server Developer Edition and above also det
 ## 💻 Supported Platforms
 
 - **Executors.** Linux on amd64 or arm64, with bash 4, curl or wget, and unzip (or bsdtar): `cimg/base`, CircleCI's machine images, and GitHub's Ubuntu runners. The scanner's Java runtime needs glibc, so Alpine images aren't supported.
-- **Servers.** SonarQube Server, SonarQube Community Build and SonarQube Cloud, as the scanner release supports them. CI tests every command against Community Build 25.9 and 26.10, with scanner 7.0.0 and 8.2.0.
+- **Servers.** SonarQube Server, SonarQube Community Build and SonarQube Cloud, as the scanner release supports them. CI tests every command against Community Build 25.9 and 26.10, with scanner 7.0.0 and 8.5.0.
 - **Extra tools.** `export_sarif` and `upload_sarif` also need jq; `upload_sarif` needs gzip and base64. `cimg/base` and GitHub's runners have all of them.
 
 ## 🔑 Mirrors That Need a Login
@@ -445,7 +445,7 @@ An entry the install can't use as curl would, one without a login or password or
 
 ## 🔐 Checksum Verification
 
-`install.sh` holds the SHA-512 of the Linux x64 and aarch64 packages of every SonarScanner CLI release from **7.0.0 to 8.2.0**. The table was built with `src/scripts/install_hash.sh`, which, for each package, requires:
+`install.sh` holds the SHA-512 of the Linux x64 and aarch64 packages of every SonarScanner CLI release from **7.0.0 to 8.5.0**. The table was built with `src/scripts/install_hash.sh`, which, for each package, requires:
 
 1. **SonarSource's published SHA-256** for it, which must match.
 2. **Maven Central's published SHA-256** for the same file, which must match too. Maven Central never replaces a published file, so it is a record independent of SonarSource's download site.

@@ -288,7 +288,7 @@ workflows:
       - scan-test:
           matrix:
             parameters:
-              scanner: ["7.0.0", "8.2.0"]
+              scanner: ["7.0.0", "8.5.0"]
               server: ["25.9.0.112764-community", "26.10.0.133078-community"]
           filters: *filters
       - skip-jre-test:

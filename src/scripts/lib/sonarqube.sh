@@ -335,7 +335,7 @@ sq_host_url() {
 
 # sq_cloud URL: succeeds when URL is SonarQube Cloud, in any region.
 sq_cloud() {
-    sq_match "${1,,}" '^https://([a-z0-9-]+\.)?(sonarcloud\.io|sonarqube\.us)(/|$)'
+    sq_match "${1,,}" '^https://([a-z0-9-]+\.)?(sonarcloud\.io|sonarqube\.us|sonarqube\.au)(/|$)'
 }
 
 # sq_loopback URL: succeeds when URL's host is this machine.
