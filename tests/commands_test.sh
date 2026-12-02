@@ -419,6 +419,10 @@ check "SonarQube Cloud gets them without asking" exported SONARQUBE_ORB_PROPERTI
 check "the server isn't asked" no_requests
 check "and it is reminded of sonar.organization" said "SonarQube Cloud needs the organization's key"
 new_case
+run setup host_url=https://sonarqube.au "${CIRCLE_PR[@]}"
+check "so does SonarQube Cloud's AU region" exported SONARQUBE_ORB_PROPERTIES $'sonar.pullrequest.key=42\nsonar.pullrequest.branch=feature/login'
+check "without asking either" no_requests
+new_case
 routes '[{"path": "/api/navigation/global", "responses": [{"json": {"edition": "developer"}}]}, {"path": "/api/server/version", "responses": [{"text": "26.10.0.133078"}]}]'
 run setup "host_url=${SERVER/127.0.0.1/0.0.0.0}" "${CIRCLE_PR[@]}" SONAR_TOKEN=squ_abc
 check "an http:// server is asked only for its version" requested '.path == "/api/server/version" and .authorization == null'

@@ -26,21 +26,24 @@ set -euo pipefail
 
 # >>> upstream verification >>>
 # SonarSource's OpenPGP key, by primary key fingerprint. SonarSource signs
-# releases with a subkey of it that it replaces every year or so, so the
+# releases with a subkey of it that it replaces regularly (every six months
+# from November 2026, revoking the old one as superseded), so the
 # public key is fetched from keyservers that keep every subkey, and a
 # signature counts only when gpg ties it to this primary key.
 SONARSOURCE_KEY=679F1EE92B19609DE816FDE81DB198F93525EC1A
 
 # verify_upstream VERSION ARCH ASSET: checks ASSET against three things
 # SonarSource published for it: the SHA-256 beside it on its download site,
-# the SHA-256 Maven Central lists for the same file (Maven Central never
-# replaces a published file, so it is a record independent of the download
-# site), and its OpenPGP signature. Both checksums must match and the
-# signature must verify with SONARSOURCE_KEY. A signature from a subkey
-# SonarSource has since revoked is reported, and the entry then rests on the
-# two checksums: SonarSource revoked the subkey that signed 7.0.0 to 8.0.0 as
-# compromised. Returns 0 when it all matches, 2 when nothing was published,
-# and 1 otherwise. Needs gpg.
+# the same file on Maven Central (Maven Central never replaces a published
+# file, so it is a record independent of the download site), and its OpenPGP
+# signature. Maven Central lists a SHA-256 up to 8.2.0 and only MD5 and SHA-1
+# from 8.3.0 on, so without one its copy of the file is downloaded and must
+# be the same bytes. Both records must match and the signature must verify
+# with SONARSOURCE_KEY. A signature from a subkey SonarSource has since
+# revoked is reported, and the entry then rests on the two records:
+# SonarSource revoked the subkey that signed 7.0.0 to 8.0.0 as compromised,
+# and the one that signed 8.2.0 to 8.4.0 as superseded. Returns 0 when it all
+# matches, 2 when nothing was published, and 1 otherwise. Needs gpg.
 verify_upstream() {
     local name=${3##*/} full actual published source url rc found=0 status signer revoked
     full=${name#sonar-scanner-cli-}
@@ -53,6 +56,24 @@ verify_upstream() {
         hash_fetch "${url}" published.sha256 || rc=$?
         if [[ "${rc}" -eq 1 ]]; then
             return 1
+        elif [[ "${rc}" -eq 2 && "${source%%|*}" == "Maven Central" ]]; then
+            rc=0
+            hash_fetch "${url%.sha256}" maven-central.zip || rc=$?
+            if [[ "${rc}" -eq 1 ]]; then
+                return 1
+            elif [[ "${rc}" -eq 0 ]]; then
+                found=$((found + 1))
+                published=$(sha256sum maven-central.zip | awk '{ print $1 }')
+                rm -f maven-central.zip
+                if [[ "${actual}" != "${published}" ]]; then
+                    echo "ERROR: ${name} has SHA-256 ${actual}, but the file Maven Central publishes has ${published}."
+                    return 1
+                fi
+                echo "ok: ${name} is the same file Maven Central publishes (which lists no SHA-256 for it)."
+                continue
+            fi
+            echo "ERROR: Maven Central publishes neither a SHA-256 for ${name} nor the file (${url%.sha256})."
+            continue
         elif [[ "${rc}" -eq 2 ]]; then
             echo "ERROR: ${source%%|*} publishes no SHA-256 for ${name} (${url})."
             continue
@@ -73,7 +94,7 @@ verify_upstream() {
         echo "SonarSource publishes no checksum or signature for ${name}."
         return 2
     elif [[ "${rc}" -eq 2 || "${found}" -lt 2 ]]; then
-        echo "ERROR: ${name} needs both published SHA-256 sums and its signature (${name}.asc)."
+        echo "ERROR: ${name} needs both published records and its signature (${name}.asc)."
         return 1
     fi
     if ! command -v gpg > /dev/null; then
@@ -99,7 +120,7 @@ verify_upstream() {
     revoked=$(awk '$2 == "KEYREVOKED" || $2 == "REVKEYSIG" { print "yes"; exit }' <<< "${status}")
     if [[ -n "${revoked}" ]]; then
         echo "WARN: ${name} is signed with $(awk '$2 == "VALIDSIG" { print $3 }' <<< "${status}") by a subkey SonarSource has revoked" \
-            "($(sed -n 's/^gpg: reason for revocation: //p' gpg.log | head -n 1)). Its entry rests on the two published SHA-256 sums."
+            "($(sed -n 's/^gpg: reason for revocation: //p' gpg.log | head -n 1)). Its entry rests on the two published records."
     else
         echo "ok: the signature on ${name} verified (SonarSource key ${SONARSOURCE_KEY})."
     fi
